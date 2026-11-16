@@ -6,10 +6,10 @@ import { useAlertStore } from '@/stores/alertStore';
 import { commandMap, getCommandSchemas } from '@/commands';
 
 function getPlayerSerializedJson(md) {
-    if (!md.ply || !localStorage.getItem('charList')) return null;
+    if (!md.ply) return null;
     try {
-        const list = JSON.parse(localStorage.getItem('charList'));
-        return list[md.ply.id] ? JSON.stringify(list[md.ply.id]) : null;
+        const player = md.Load.getCharacter(md.ply.id);
+        return player ? JSON.stringify(player) : null;
     } catch {
         return null;
     }

@@ -43,7 +43,7 @@ export default {
     },
     created() {
         // load character
-        const player = JSON.parse(localStorage.charList)[this.$route.params.id];
+        const player = this.$md.Load.getCharacter(this.$route.params.id);
         if (player) {
             this.$md.Load.restoreFromObj(player);
         }

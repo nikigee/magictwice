@@ -18,6 +18,16 @@ export const magicDice = (() => {
         }
         return map;
     }
+
+    function slugify(name = "") {
+        const slug = String(name)
+            .toLowerCase()
+            .replace(/[/\\_-]+/g, ' ') // Convert slashes, underscores, and hyphens into spaces
+            .replace(/[^a-z0-9 ]/g, '') // Remove remaining special characters
+            .trim()
+            .replace(/\s+/g, '-'); // Collapse whitespace into single hyphens
+        return slug || encodeURIComponent(String(name).trim().toLowerCase()) || 'character';
+    }
     class playerClass {
         constructor(props = {}) {
             const {
@@ -347,11 +357,7 @@ export const magicDice = (() => {
                 window.open(this.url);
             }
             get id() {
-                return this.name
-                    .toLowerCase()            // Convert to lowercase
-                    .replace(/[^a-z0-9 ]/g, '') // Remove special characters
-                    .trim()                   // Remove whitespace from start/end
-                    .replace(/\s+/g, '-');    // Replace spaces with hyphens
+                return slugify(this.name);
             }
             get x() {
                 console.log("\n" + this.name.toUpperCase());
@@ -474,9 +480,52 @@ export const magicDice = (() => {
                 }
                 return new Player(restored);
             },
+            slugify: slugify,
+            getCharList: function () {
+                if (typeof Storage === "undefined" || !localStorage.getItem("charList")) {
+                    return {};
+                }
+                try {
+                    const rawList = JSON.parse(localStorage.getItem("charList"));
+                    if (!rawList || typeof rawList !== "object") return {};
+
+                    let migrated = false;
+                    const cleanList = {};
+                    const lastPlayed = localStorage.getItem("last_played");
+                    let nextLastPlayed = lastPlayed;
+
+                    for (const [key, charData] of Object.entries(rawList)) {
+                        const cleanKey = slugify(charData?.name || key);
+                        if (cleanKey !== key) {
+                            migrated = true;
+                            if (lastPlayed === key) {
+                                nextLastPlayed = cleanKey;
+                            }
+                        }
+                        cleanList[cleanKey] = charData;
+                    }
+
+                    if (migrated) {
+                        localStorage.setItem("charList", JSON.stringify(cleanList));
+                        if (nextLastPlayed && nextLastPlayed !== lastPlayed) {
+                            localStorage.setItem("last_played", nextLastPlayed);
+                        }
+                    }
+
+                    return cleanList;
+                } catch (err) {
+                    console.error(err);
+                    return {};
+                }
+            },
+            getCharacter: function (id) {
+                if (!id) return null;
+                const list = this.getCharList();
+                return list[id] || list[slugify(id)] || null;
+            },
             deleteCharacter: function (ID) {
                 try {
-                    let list = JSON.parse(localStorage.charList); // get character list
+                    let list = this.getCharList(); // get character list
                     delete list[ID];
                     localStorage.charList = JSON.stringify(list);
                     console.log(`${ID} is gone, bye bye`);
@@ -502,13 +551,14 @@ export const magicDice = (() => {
             },
             // restore from local storage
             restore: function (character) {
-                const characters = JSON.parse(localStorage.getItem("charList"));
-                if (!character || !characters[character]) {
+                const characters = this.getCharList();
+                const target = character ? (characters[character] || characters[slugify(character)]) : null;
+                if (!target) {
                     console.log("Invalid identifier specified!");
                     return false;
                 }
 
-                magicHandler.loadPlayer(this.deSer(characters[character]));
+                magicHandler.loadPlayer(this.deSer(target));
 
                 console.log("You can now access this character by simply typing 'ply' into this console.");
             },
@@ -1285,7 +1335,7 @@ export const magicDice = (() => {
                 return Dice.r("d20", true);
             }
             get id() {
-                return this.name.toLowerCase().replace(/\s/g, '-');
+                return slugify(this.name);
             }
             setLevel(lvl) {
                 this.lvl = lvl;
@@ -1388,10 +1438,7 @@ export const magicDice = (() => {
     function savePlayer(playerObj = magicHandler.last) {
         if (typeof (Storage) !== "undefined") {
             const id = playerObj.id;
-            let charArray = {};
-
-            if (localStorage["charList"])
-                charArray = JSON.parse(localStorage["charList"]);
+            let charArray = Load.getCharList();
 
             // the actual saving
             try {
@@ -1408,11 +1455,8 @@ export const magicDice = (() => {
 
     function savePlayerLocalStorage(ply) {
         if (typeof (Storage) !== "undefined") {
-            const id = ply.name.toLowerCase().replace(/\s/g, '-');
-            let charArray = {};
-
-            if (localStorage["charList"])
-                charArray = JSON.parse(localStorage["charList"]);
+            const id = slugify(ply.name);
+            let charArray = Load.getCharList();
 
             // the actual saving
             charArray[id] = ply;
@@ -1428,6 +1472,7 @@ export const magicDice = (() => {
         diceHistory: [],
         magicHandler: magicHandler,
         Load: Load,
+        slugify: slugify,
         savePlayer: savePlayer,
         savePlayerLocalStorage: savePlayerLocalStorage,
         Player: Player,

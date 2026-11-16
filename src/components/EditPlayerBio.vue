@@ -128,8 +128,10 @@ export default {
             // save at new location
             this.$md.savePlayer();
 
-            // delete old player location
-            this.$md.Load.deleteCharacter(old_id);
+            // delete old player location if the slug ID changed
+            if (old_id !== this.$md.ply.id) {
+                this.$md.Load.deleteCharacter(old_id);
+            }
 
             // navigate router to new player location
             document.title = this.name.trim();

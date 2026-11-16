@@ -48,13 +48,10 @@
 <script>
 import CharacterCard from "@/components/CharacterCard.vue";
 import Footerr from "@/components/Footerr.vue";
+import { magicDice } from "@/assets/md_magicdie";
 
 function getCharacters() {
-    if (localStorage.getItem('charList')) {
-        return JSON.parse(localStorage.getItem('charList'));
-    } else {
-        return {};
-    }
+    return magicDice.Load.getCharList();
 }
 export default {
     components: {

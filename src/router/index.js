@@ -9,6 +9,7 @@ import CreateCharacter from '../views/CreateCharacter.vue'
 import SpellDebug from '../views/SpellDebug.vue'
 import NotFound from '@/views/NotFound.vue'
 import AboutView from '@/views/AboutView.vue'
+import { magicDice } from '@/assets/md_magicdie'
 
 const routes = [
     {
@@ -69,6 +70,30 @@ const router = createRouter({
     scrollBehavior(to, from, savedPosition) {
         // always scroll to top
         return { top: 0 }
+    }
+})
+
+// Redirect legacy player URLs that contain unslugified characters (e.g. "/player/mel-/-hades")
+router.beforeEach((to) => {
+    if (to.name === '404 not found' && to.path.startsWith('/player/')) {
+        let match;
+        let cleanPath = null;
+
+        if ((match = to.path.match(/^\/player\/(.+)\/spells\/debug\/?$/))) {
+            cleanPath = `/player/${magicDice.slugify(match[1])}/spells/debug`;
+        } else if ((match = to.path.match(/^\/player\/(.+)\/notes\/?$/))) {
+            cleanPath = `/player/${magicDice.slugify(match[1])}/notes`;
+        } else if ((match = to.path.match(/^\/player\/(.+)\/spells\/?$/))) {
+            cleanPath = `/player/${magicDice.slugify(match[1])}/spells`;
+        } else if ((match = to.path.match(/^\/player\/(.+)\/spell\/(.+?)\/?$/))) {
+            cleanPath = `/player/${magicDice.slugify(match[1])}/spell/${magicDice.slugify(match[2])}`;
+        } else if ((match = to.path.match(/^\/player\/(.+?)\/?$/))) {
+            cleanPath = `/player/${magicDice.slugify(match[1])}`;
+        }
+
+        if (cleanPath && cleanPath !== to.path) {
+            return { path: cleanPath, replace: true };
+        }
     }
 })
 

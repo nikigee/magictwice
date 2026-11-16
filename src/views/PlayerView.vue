@@ -78,8 +78,7 @@ export default {
         }
     },
     created() {
-        if(!localStorage.charList) return;
-        const player = JSON.parse(localStorage.charList)[this.$route.params.id];
+        const player = this.$md.Load.getCharacter(this.$route.params.id);
         if (player)
             this.$md.Load.restoreFromObj(player);
         this.ply = player;
@@ -115,7 +114,7 @@ export default {
     },
     watch: {
         $route(to, from) {
-            const player = JSON.parse(localStorage.charList)[this.$route.params.id];
+            const player = this.$md.Load.getCharacter(this.$route.params.id);
             if (player)
                 this.$md.Load.restoreFromObj(player);
             this.ply = player;

@@ -53,6 +53,24 @@ export const useAPIStore = defineStore('api', () => {
         }
     }
 
+    async function parseSpell(text) {
+        try {
+            const response = await fetch(`${url}/ai/parse-spell`, {
+                method: 'POST',
+                body: JSON.stringify({ text }),
+                headers: { 'Content-Type': 'application/json' }
+            });
+            const data = await response.json();
+            if (!response.ok || data.error) {
+                throw new Error(data.error || 'Failed to parse spell text');
+            }
+            return data;
+        } catch (error) {
+            console.error('Error parsing spell:', error);
+            throw error;
+        }
+    }
+
     // Returns the public/cached CDN URL for any uploaded fileKey
     function getImageUrl(fileKey) {
         if (!fileKey) return '';
@@ -106,6 +124,7 @@ export const useAPIStore = defineStore('api', () => {
         log_session, 
         sendPrompt, 
         resolveCommand,
+        parseSpell,
         uploadImage, 
         getImageUrl 
     }
